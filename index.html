@@ -230,6 +230,38 @@
   .install .txt{flex:1;font-size:12.5px;line-height:1.5;color:var(--muted)}
   .install .txt b{color:var(--text);font-weight:650;display:block;margin-bottom:2px;font-size:13px}
   .install .x{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px}
+
+  /* ---- v2 : thème clair, journal, semaine, réglages avancés ---- */
+  html[data-theme="light"]{
+    --bg:#f4f0e6; --card:rgba(255,255,255,.78); --border:rgba(22,35,58,.13);
+    --text:#16233a; --muted:#5b6b82; --gold:#9a7414; --green:#0b7a5c;
+  }
+  html[data-theme="light"] body{background:var(--bg)}
+  html[data-theme="light"] .sheet{background:#fffdf6}
+  html[data-theme="light"] select option{background:#fffdf6;color:#16233a}
+  html[data-theme="light"] .toast,html[data-theme="light"] .install{background:#fffdf6}
+  html[data-theme="light"] .hero{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.55))}
+  html[data-theme="light"] .prow .t{color:#24344d}
+  html[data-theme="light"] .prow.next .fr{color:#0b3d2e}
+  .greg{font-size:11.5px;color:var(--muted);margin-top:1px;text-transform:capitalize}
+  .progress{padding:12px 14px 4px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between}
+  .progress b{color:var(--green)}
+  .check{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);
+    background:transparent;color:transparent;font-size:15px;cursor:pointer;transition:.18s}
+  .check.done{background:var(--green);border-color:var(--green);color:#04241b}
+  .week-card{padding:18px 16px 12px}
+  .week-card h3{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:12px}
+  .wrow{display:grid;grid-template-columns:74px repeat(5,1fr);gap:4px;padding:8px 2px;
+    font-size:12px;font-variant-numeric:tabular-nums;text-align:center;border-top:1px solid rgba(128,140,160,.14)}
+  .wrow.head{border-top:none;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+  .wrow .d{text-align:left;font-weight:650;text-transform:capitalize}
+  .wrow.today{color:var(--green);font-weight:700}
+  .adj-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .adj-grid label{font-size:12.5px;color:var(--muted);display:block}
+  .adj-grid input{width:100%;margin-top:5px;padding:11px 12px;border-radius:12px;
+    border:1px solid var(--border);background:rgba(128,140,160,.08);color:var(--text);
+    font-size:16px;font-family:inherit;outline:none}
+  .version{font-size:11px;color:var(--muted);margin-top:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -242,6 +274,7 @@
       <div>
         <h1>Salat</h1>
         <p id="hijri">Chargement…</p>
+        <p class="greg" id="gregorian"></p>
       </div>
     </div>
     <button class="ghost" id="openSettings" aria-label="Réglages">⚙</button>
@@ -258,6 +291,7 @@
   </section>
 
   <section class="card">
+    <div class="progress"><span>Prières accomplies aujourd’hui</span><b id="dayProgress">0/5</b></div>
     <ul class="plist" id="prayerList">
       <li class="loading"><div class="spin"></div>Récupération des horaires…</li>
     </ul>
@@ -275,6 +309,11 @@
     </div>
     <p class="qibla-txt" id="qiblaTxt">—</p>
     <button class="btn small sec" id="compassBtn">Activer la boussole</button>
+  </section>
+
+  <section class="card week-card">
+    <h3>Prochains jours</h3>
+    <div id="weekList"><p class="hint">Chargement…</p></div>
   </section>
 </main>
 
@@ -299,6 +338,38 @@
   <select id="methodSel"></select>
   <p class="hint">La méthode définit les angles crépusculaires utilisés pour Fajr et Isha. En France, l'UOIF est couramment utilisée.</p>
 
+  
+  <div style="margin-top:14px">
+    <label class="field" for="schoolSel">École pour Asr</label>
+    <select id="schoolSel">
+      <option value="0">Standard (Shafi’i, Maliki, Hanbali)</option>
+      <option value="1">Hanafi</option>
+    </select>
+  </div>
+  <h3>Ajustements (minutes)</h3>
+  <p class="hint" style="margin:0 0 10px">Pour aligner l’app sur les horaires de votre mosquée. Exemple : +5 ajoute 5 minutes.</p>
+  <div class="adj-grid">
+    <label>Fajr<input type="number" data-adj="Fajr" min="-60" max="60" step="1"></label>
+    <label>Dhuhr<input type="number" data-adj="Dhuhr" min="-60" max="60" step="1"></label>
+    <label>Asr<input type="number" data-adj="Asr" min="-60" max="60" step="1"></label>
+    <label>Maghrib<input type="number" data-adj="Maghrib" min="-60" max="60" step="1"></label>
+    <label>Isha<input type="number" data-adj="Isha" min="-60" max="60" step="1"></label>
+    <label>Lever du soleil<input type="number" data-adj="Sunrise" min="-60" max="60" step="1"></label>
+  </div>
+  <h3>Affichage</h3>
+  <label class="field" for="themeSel">Thème</label>
+  <select id="themeSel">
+    <option value="dark">Sombre</option>
+    <option value="light">Clair</option>
+  </select>
+  <div style="margin-top:12px">
+    <label class="field" for="formatSel">Format des heures</label>
+    <select id="formatSel">
+      <option value="24">24 heures (18:30)</option>
+      <option value="12">12 heures (6:30 PM)</option>
+    </select>
+  </div>
+
   <h3>Appel à la prière</h3>
   <div class="switch">
     <div>
@@ -314,6 +385,17 @@
     </div>
     <button class="toggle" id="notifToggle" aria-label="Notifications" aria-pressed="false"></button>
   </div>
+  
+  <div style="margin-top:12px">
+    <label class="field" for="preAlertSel">Pré-alerte avant chaque prière</label>
+    <select id="preAlertSel">
+      <option value="0">Aucune</option>
+      <option value="5">5 minutes avant</option>
+      <option value="10">10 minutes avant</option>
+      <option value="15">15 minutes avant</option>
+      <option value="30">30 minutes avant</option>
+    </select>
+  </div>
   <div style="margin-top:12px">
     <label class="field" for="audioFile">Son de l'adhan</label>
     <input type="file" id="audioFile" accept="audio/*">
@@ -322,6 +404,19 @@
   </div>
   <button class="btn sec block small" id="testBtn" style="margin-top:12px">▶ Tester le son</button>
   <button class="btn sec block small hidden" id="removeAudioBtn" style="margin-top:10px">Retirer le son personnalisé</button>
+
+  
+  <h3>Alertes en arrière-plan</h3>
+  <p class="hint" style="margin-top:0">
+    Une app web ne peut pas jouer l’adhan toute seule quand le téléphone l’a fermée.
+    Deux solutions réelles : exporter les prières dans le calendrier du téléphone
+    (alertes garanties, même app fermée), ou activer les notifications push via le
+    serveur gratuit décrit dans le README du projet.
+  </p>
+  <button class="btn block small" id="exportIcsBtn" style="margin-top:12px">Exporter 30 jours dans mon calendrier</button>
+  <button class="btn sec block small" id="pushBtn" style="margin-top:10px">Activer les notifications push</button>
+  <p class="hint" id="pushStatus"></p>
+  <button class="btn sec block small" id="shareBtn" style="margin-top:10px">Partager l’application</button>
 
   <h3>Données</h3>
   <p class="hint" id="cacheInfo">—</p>
@@ -333,6 +428,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
+  <p class="version">Salat v2.0</p>
 </aside>
 
 <div class="install" id="installBanner">
@@ -380,6 +476,9 @@ const HIJRI_MONTHS = ['Mouharram','Safar','Rabi al-Awwal','Rabi ath-Thani',
   'Chawwal','Dhou al-Qi\'da','Dhou al-Hijja'];
 
 const STORE_KEY = 'salat.settings.v1';
+const DONE_KEY  = 'salat.done.v1';
+const PUSH_API_URL = '';          // ex. https://salat-push.votre-compte.workers.dev
+const PUSH_VAPID_PUBLIC_KEY = ''; // clé publique VAPID du serveur push
 const CAL_KEY   = 'salat.calendar.v1';
 
 const state = {
@@ -388,9 +487,12 @@ const state = {
   today: null, tomorrow: null, hijri: '',
   next: null, qibla: null, heading: null,
   adhanOn: true, notifOn: false,
+  school: 0, hour12: false, preAlert: 0, theme: 'dark',
+  adjustments: { Fajr:0, Dhuhr:0, Asr:0, Maghrib:0, Isha:0, Sunrise:0 },
+  rawToday: null, rawTomorrow: null, done: {},
   audioMode: 'chime', customAudio: null,
   customAudioName: '', customAudioUrl: null,
-  fired: new Set(),
+  fired: new Set(), preFired: new Set(),
   online: navigator.onLine,
 };
 
@@ -402,7 +504,9 @@ let loadedDay = null;
 function saveSettings(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify({
     lat: state.lat, lng: state.lng, city: state.city, method: state.method,
-    adhanOn: state.adhanOn, notifOn: state.notifOn
+    adhanOn: state.adhanOn, notifOn: state.notifOn,
+    school: state.school, hour12: state.hour12, preAlert: state.preAlert,
+    theme: state.theme, adjustments: state.adjustments
   })); }catch(e){}
 }
 function loadSettings(){
@@ -414,6 +518,16 @@ function loadSettings(){
     if(s.method) state.method = s.method;
     if(typeof s.adhanOn  === 'boolean') state.adhanOn  = s.adhanOn;
     if(typeof s.notifOn  === 'boolean') state.notifOn  = s.notifOn;
+    if(s.school === 0 || s.school === 1) state.school = s.school;
+    if(typeof s.hour12 === 'boolean') state.hour12 = s.hour12;
+    if([0,5,10,15,30].includes(s.preAlert)) state.preAlert = s.preAlert;
+    if(s.theme === 'light' || s.theme === 'dark') state.theme = s.theme;
+    if(s.adjustments && typeof s.adjustments === 'object'){
+      for(const k of Object.keys(state.adjustments)){
+        const v = parseInt(s.adjustments[k], 10);
+        if(Number.isFinite(v)) state.adjustments[k] = Math.max(-60, Math.min(60, v));
+      }
+    }
   }catch(e){}
 }
 
@@ -513,8 +627,62 @@ async function deleteCustomAudio(){
   clearCustomAudio();
 }
 
+
+/* ---------- Journal des prières accomplies ---------- */
+function todayKey(){ return new Date().toDateString(); }
+function loadDone(){
+  try{
+    const all = JSON.parse(localStorage.getItem(DONE_KEY) || '{}');
+    state.done = all[todayKey()] || {};
+  }catch(e){ state.done = {}; }
+}
+function saveDone(){
+  try{
+    const all = JSON.parse(localStorage.getItem(DONE_KEY) || '{}');
+    all[todayKey()] = state.done;
+    const keys = Object.keys(all).slice(-60);
+    const kept = {}; keys.forEach(k => kept[k] = all[k]);
+    localStorage.setItem(DONE_KEY, JSON.stringify(kept));
+  }catch(e){}
+  updateProgress();
+}
+function updateProgress(){
+  const n = PRAYERS.filter(p => state.done[p.key]).length;
+  const el = $('#dayProgress');
+  if(el) el.textContent = n + '/5';
+}
+
+/* ---------- Thème ---------- */
+function applyTheme(){
+  document.documentElement.dataset.theme = state.theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', state.theme === 'light' ? '#f4f0e6' : '#070d18');
+}
+
+/* ---------- Ajustements manuels des horaires ---------- */
+function shiftTime(str, minutes){
+  const [h,m] = String(str).split(' ')[0].split(':').map(Number);
+  let total = (h * 60 + m + minutes) % 1440;
+  if(total < 0) total += 1440;
+  return two(Math.floor(total / 60)) + ':' + two(total % 60);
+}
+function adjustedTimings(raw){
+  if(!raw) return null;
+  const out = { ...raw };
+  for(const k of Object.keys(state.adjustments)){
+    if(out[k]) out[k] = shiftTime(out[k], state.adjustments[k] || 0);
+  }
+  return out;
+}
+function applyAdjustments(){
+  state.today = adjustedTimings(state.rawToday);
+  state.tomorrow = adjustedTimings(state.rawTomorrow);
+  state.fired.clear(); state.preFired.clear(); lastCheck = Date.now();
+  renderList(); renderWeek(); tick(true);
+}
+
 /* ---------- Cache calendrier (offline) ---------- */
-function locKey(){ return `${state.lat.toFixed(3)}|${state.lng.toFixed(3)}|${state.method}`; }
+function locKey(){ return `${state.lat.toFixed(3)}|${state.lng.toFixed(3)}|${state.method}|${state.school}`; }
 
 function loadCalStore(){
   try{
@@ -541,7 +709,7 @@ function getCachedDay(date){
 
 async function fetchMonth(year, month){
   const url = `https://api.aladhan.com/v1/calendar/${year}/${month}`
-            + `?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}`;
+            + `?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}&school=${state.school}`;
   const r = await fetch(url);
   if(!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json();
@@ -585,28 +753,37 @@ async function loadTimes(){
   }
 
   try{
+    const in7 = new Date(now); in7.setDate(in7.getDate() + 7);
     await Promise.all([
       ensureMonth(monthKey(now)),
       ensureMonth(monthKey(tmr)),
+      ensureMonth(monthKey(in7)),
     ]);
 
     const d1 = getCachedDay(now);
     const d2 = getCachedDay(tmr);
     if(!d1 || !d2) throw new Error('no-data');
 
-    state.today    = d1.timings;
-    state.tomorrow = d2.timings;
+    state.rawToday    = d1.timings;
+    state.rawTomorrow = d2.timings;
+    state.today    = adjustedTimings(d1.timings);
+    state.tomorrow = adjustedTimings(d2.timings);
 
     const h = d1.date.hijri;
     const mName = HIJRI_MONTHS[parseInt(h.month.number,10) - 1] || h.month.en;
     state.hijri = `${parseInt(h.day,10)} ${mName} ${h.year} H`;
     $('#hijri').textContent = state.hijri;
+    $('#gregorian').textContent = now.toLocaleDateString('fr-FR',
+      { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 
     loadedDay = now.toDateString();
-    state.fired.clear();
+    loadDone();
+    state.fired.clear(); state.preFired.clear();
     lastCheck = Date.now();
 
     renderList();
+    renderWeek();
+    updateProgress();
     tick(true);
     updateCacheInfo();
   }catch(err){
@@ -630,7 +807,14 @@ function updateCacheInfo(){
 }
 
 /* ---------- Rendu ---------- */
-function timeStr(s){ return String(s).split(' ')[0]; }
+function timeStr(s){
+  const raw = String(s).split(' ')[0];
+  if(!state.hour12) return raw;
+  const [h,m] = raw.split(':').map(Number);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return h12 + ':' + two(m) + ' ' + suffix;
+}
 
 function renderList(){
   const ul = $('#prayerList');
@@ -662,9 +846,37 @@ function renderList(){
         <span class="ar">${it.ar}</span>
       </span>
       ${it.isPrayer && it.key === nextKey ? '<span class="badge">Suivante</span>' : ''}
-      <span class="t">${timeStr(it.time)}</span>`;
+      <span class="t">${timeStr(it.time)}</span>
+      ${it.isPrayer ? `<button class="check${state.done[it.key] ? ' done' : ''}" data-check="${it.key}" aria-label="Marquer ${it.fr} comme accomplie">✓</button>` : ''}`;
     ul.appendChild(li);
   }
+  ul.querySelectorAll('[data-check]').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.check;
+      state.done[k] = !state.done[k];
+      if(!state.done[k]) delete state.done[k];
+      saveDone(); renderList();
+    };
+  });
+}
+
+/* ---------- Vue 7 jours ---------- */
+function renderWeek(){
+  const box = $('#weekList');
+  if(!box || state.lat == null) return;
+  const head = '<div class="wrow head"><span class="d"></span>' +
+    PRAYERS.map(p => `<span>${p.fr}</span>`).join('') + '</div>';
+  let rows = '';
+  for(let i = 0; i < 7; i++){
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const day = getCachedDay(d);
+    if(!day) continue;
+    const t = adjustedTimings(day.timings);
+    const label = i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric' });
+    rows += `<div class="wrow${i === 0 ? ' today' : ''}"><span class="d">${label}</span>` +
+      PRAYERS.map(p => `<span>${timeStr(t[p.key])}</span>`).join('') + '</div>';
+  }
+  box.innerHTML = rows ? head + rows : '<p class="hint">Horaires à venir indisponibles hors ligne.</p>';
 }
 
 function renderQibla(){
@@ -672,9 +884,16 @@ function renderQibla(){
   const hdg = state.heading == null ? 0 : state.heading;
   $('#dial').style.transform   = `rotate(${-hdg}deg)`;
   $('#needle').style.transform = `rotate(${state.qibla - hdg}deg)`;
-  $('#qiblaTxt').textContent = state.heading == null
+  let dist = '';
+  if(state.lat != null){
+    const R = 6371, rad = x => x * Math.PI / 180;
+    const dLat = rad(21.4225 - state.lat), dLng = rad(39.8262 - state.lng);
+    const a = Math.sin(dLat/2)**2 + Math.cos(rad(state.lat)) * Math.cos(rad(21.4225)) * Math.sin(dLng/2)**2;
+    dist = ` · Kaaba à ${Math.round(2 * R * Math.asin(Math.sqrt(a))).toLocaleString('fr-FR')} km`;
+  }
+  $('#qiblaTxt').textContent = (state.heading == null
     ? `${state.qibla.toFixed(1)}° depuis le nord (activez la boussole)`
-    : `${state.qibla.toFixed(1)}° — boussole active`;
+    : `${state.qibla.toFixed(1)}° — boussole active`) + dist;
 }
 
 /* ---------- Prochaine prière ---------- */
@@ -707,6 +926,10 @@ function tick(force){
 
   for(const p of PRAYERS){
     const ts = timeToDate(state.today[p.key], now).getTime();
+    if(state.preAlert > 0){
+      const preTs = ts - state.preAlert * 60000;
+      if(preTs > lastCheck && preTs <= nowMs) firePreAlert(p, ts);
+    }
     if(ts > lastCheck && ts <= nowMs) fireAdhan(p, ts, false);
   }
   lastCheck = nowMs;
@@ -721,7 +944,7 @@ function tick(force){
     const isTomorrow = n.date.toDateString() !== now.toDateString();
     $('#nextName').textContent = n.prayer.fr;
     $('#nextTime').textContent =
-      `${isTomorrow ? 'demain ' : ''}à ${two(n.date.getHours())}:${two(n.date.getMinutes())}`;
+      `${isTomorrow ? 'demain ' : ''}à ${timeStr(two(n.date.getHours()) + ':' + two(n.date.getMinutes()))}`;
     renderList();
   }
 
@@ -815,6 +1038,15 @@ async function notify(title, body){
   }catch(e){ console.warn('notif', e); }
 }
 
+function firePreAlert(prayer, ts){
+  const id = `pre-${prayer.key}-${ts}`;
+  if(state.preFired.has(id)) return;
+  state.preFired.add(id);
+  toast(`⏰ ${prayer.fr} dans ${state.preAlert} min`);
+  notify(`⏰ ${prayer.fr} dans ${state.preAlert} min`,
+         `${prayer.ar} · ${state.city || 'votre position'}`);
+}
+
 function fireAdhan(prayer, ts, silent){
   const id = `${prayer.key}-${ts}`;
   if(state.fired.has(id)) return;
@@ -830,6 +1062,124 @@ function fireAdhan(prayer, ts, silent){
   }
   notify(`🕌 Il est l'heure de ${prayer.fr}`,
          `${prayer.ar} · ${state.city || 'votre position'}`);
+}
+
+
+/* ---------- Export calendrier : alertes même app fermée ---------- */
+function icsDate(d){
+  return d.getFullYear() + two(d.getMonth()+1) + two(d.getDate()) +
+    'T' + two(d.getHours()) + two(d.getMinutes()) + '00';
+}
+async function exportICS(){
+  if(state.lat == null){ toast('Localisation requise'); return; }
+  toast('Préparation du calendrier…');
+  try{
+    const start = new Date();
+    const end = new Date(); end.setDate(end.getDate() + 30);
+    await Promise.all([ensureMonth(monthKey(start)), ensureMonth(monthKey(end))]);
+    const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salat//Horaires de priere//FR',
+      'CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Salat — Prières'];
+    let count = 0;
+    for(let i = 0; i < 30; i++){
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const day = getCachedDay(d);
+      if(!day) continue;
+      const t = adjustedTimings(day.timings);
+      for(const p of PRAYERS){
+        const begin = timeToDate(t[p.key], d);
+        const finish = new Date(begin.getTime() + 15 * 60000);
+        lines.push('BEGIN:VEVENT',
+          `UID:salat-${icsDate(begin)}-${p.key}@salat`,
+          `DTSTAMP:${icsDate(new Date())}`,
+          `DTSTART:${icsDate(begin)}`,
+          `DTEND:${icsDate(finish)}`,
+          `SUMMARY:🕌 ${p.fr}`,
+          `DESCRIPTION:Heure de ${p.fr} (${p.ar}) — ${state.city || 'votre position'}`);
+        if(state.preAlert > 0){
+          lines.push('BEGIN:VALARM','ACTION:DISPLAY',
+            `DESCRIPTION:${p.fr} dans ${state.preAlert} min`,
+            `TRIGGER:-PT${state.preAlert}M`,'END:VALARM');
+        }
+        lines.push('BEGIN:VALARM','ACTION:DISPLAY',
+          `DESCRIPTION:Il est l'heure de ${p.fr}`,'TRIGGER:PT0M','END:VALARM',
+          'END:VEVENT');
+        count++;
+      }
+    }
+    lines.push('END:VCALENDAR');
+    if(!count) throw new Error('no-data');
+    const blob = new Blob([lines.join('\r\n')], { type:'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'salat-prieres-30-jours.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Calendrier prêt : ouvrez le fichier pour l’ajouter à votre téléphone ✓');
+  }catch(e){
+    console.error(e);
+    toast('Export impossible : connectez-vous une fois à internet');
+  }
+}
+
+async function shareApp(){
+  const url = location.href.split('#')[0];
+  try{
+    if(navigator.share){
+      await navigator.share({ title:'Salat — Horaires de prière', text:'Horaires de prière, adhan et Qibla, hors ligne.', url });
+    }else{
+      await navigator.clipboard.writeText(url);
+      toast('Lien copié ✓');
+    }
+  }catch(e){ /* partage annulé */ }
+}
+
+/* ---------- Notifications push (serveur gratuit, voir README) ---------- */
+function urlBase64ToUint8Array(base64){
+  const padding = '='.repeat((4 - base64.length % 4) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+function pushStatus(){
+  const el = $('#pushStatus');
+  if(!el) return;
+  el.textContent = PUSH_API_URL
+    ? 'Serveur push configuré : activez pour recevoir les alertes même app fermée.'
+    : 'Serveur push pas encore déployé : l’export calendrier ci-dessus donne déjà des alertes en arrière-plan.';
+}
+async function enablePush(){
+  if(!PUSH_API_URL || !PUSH_VAPID_PUBLIC_KEY){
+    toast('Serveur push pas encore déployé — utilisez l’export calendrier');
+    return;
+  }
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)){
+    toast('Notifications push non supportées ici (installez l’app sur l’écran d’accueil)');
+    return;
+  }
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ toast('Permission refusée'); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY),
+    });
+    const r = await fetch(PUSH_API_URL + '/subscribe', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({
+        subscription: sub.toJSON(),
+        lat: state.lat, lng: state.lng, city: state.city,
+        method: state.method, school: state.school,
+        adjustments: state.adjustments, preAlert: state.preAlert,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    state.notifOn = true; saveSettings();
+    toast('Notifications push activées ✓');
+  }catch(e){
+    console.error(e);
+    toast('Activation push impossible pour le moment');
+  }
 }
 
 /* ---------- Géolocalisation ---------- */
@@ -980,6 +1330,53 @@ function initSettingsUI(){
     toast(state.notifOn ? 'Notifications activées ✓' : 'Permission refusée');
   };
 
+
+  const schoolSel = $('#schoolSel');
+  schoolSel.value = String(state.school);
+  schoolSel.onchange = () => {
+    state.school = parseInt(schoolSel.value, 10);
+    saveSettings(); loadTimes();
+    toast('École Asr mise à jour');
+  };
+
+  document.querySelectorAll('[data-adj]').forEach(input => {
+    input.value = state.adjustments[input.dataset.adj] || 0;
+    input.onchange = () => {
+      const v = Math.max(-60, Math.min(60, parseInt(input.value, 10) || 0));
+      input.value = v;
+      state.adjustments[input.dataset.adj] = v;
+      saveSettings(); applyAdjustments();
+    };
+  });
+
+  const themeSel = $('#themeSel');
+  themeSel.value = state.theme;
+  themeSel.onchange = () => {
+    state.theme = themeSel.value;
+    saveSettings(); applyTheme();
+  };
+
+  const formatSel = $('#formatSel');
+  formatSel.value = state.hour12 ? '12' : '24';
+  formatSel.onchange = () => {
+    state.hour12 = formatSel.value === '12';
+    saveSettings(); renderList(); renderWeek(); tick(true);
+  };
+
+  const preAlertSel = $('#preAlertSel');
+  preAlertSel.value = String(state.preAlert);
+  preAlertSel.onchange = () => {
+    state.preAlert = parseInt(preAlertSel.value, 10);
+    state.preFired.clear();
+    saveSettings();
+    toast(state.preAlert ? `Pré-alerte ${state.preAlert} min avant chaque prière` : 'Pré-alerte désactivée');
+  };
+
+  $('#exportIcsBtn').onclick = exportICS;
+  $('#shareBtn').onclick = shareApp;
+  $('#pushBtn').onclick = enablePush;
+  pushStatus();
+
   $('#geoBtn').onclick = geolocate;
   $('#cityInput').addEventListener('input', e => searchCity(e.target.value));
 
@@ -1090,13 +1487,25 @@ async function registerSW(){
   try{
     const reg = await navigator.serviceWorker.register('./sw.js', { scope:'./' });
     reg.update().catch(() => {});
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing;
+      if(!worker) return;
+      worker.addEventListener('statechange', () => {
+        if(worker.state === 'installed' && navigator.serviceWorker.controller){
+          toast('Nouvelle version disponible : fermez et rouvrez l’app');
+        }
+      });
+    });
   }catch(e){ console.warn('SW', e); }
 }
 
 /* ---------- Démarrage ---------- */
 function init(){
   loadSettings();
+  applyTheme();
+  loadDone();
   initSettingsUI();
+  updateProgress();
   restoreCustomAudio();
   updateOnline();
   maybeShowInstall();

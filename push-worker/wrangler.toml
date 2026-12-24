@@ -1,0 +1,14 @@
+name = "salat-push"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "SUBS"
+id = "REMPLACER_PAR_ID_KV"
+
+[vars]
+VAPID_PUBLIC_KEY = "REMPLACER_PAR_CLE_PUBLIQUE_VAPID"
+VAPID_SUBJECT = "mailto:vous@exemple.com"

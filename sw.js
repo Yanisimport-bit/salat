@@ -1,5 +1,5 @@
 /* Service Worker — Salat PWA */
-const CACHE = 'salat-shell-v3';
+const CACHE = 'salat-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -58,13 +58,31 @@ self.addEventListener('fetch', event => {
   );
 });
 
+/* Notification push reçue du serveur (app fermée comprise) */
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    data = { title: 'Salat', body: event.data ? event.data.text() : '' };
+  }
+  const title = data.title || 'Salat';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: data.tag || 'salat',
+    renotify: true,
+    data: { url: data.url || './' },
+  }));
+});
+
 /* Clic sur une notification → ouvre / focus l'app */
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (const c of list) { if ('focus' in c) return c.focus(); }
-      if (self.clients.openWindow) return self.clients.openWindow('./');
+      if (self.clients.openWindow) return self.clients.openWindow(url);
     })
   );
 });
