@@ -428,14 +428,14 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v2.0</p>
+  <p class="version">Salat v2.1</p>
 </aside>
 
 <div class="install" id="installBanner">
   <span class="ico">📲</span>
   <div class="txt">
     <b>Installer Salat</b>
-    <span id="installText">Appuyez sur <b style="display:inline">Partager</b> puis <b style="display:inline">Sur l'écran d'accueil</b> pour l'utiliser hors ligne.</span>
+    <span id="installText">Ouvrez ce lien dans <b style="display:inline">Safari</b>, puis <b style="display:inline">Partager</b> → <b style="display:inline">Sur l'écran d'accueil</b>.</span>
   </div>
   <button class="btn small hidden" id="installBtn">Installer</button>
   <button class="x" id="installClose" aria-label="Fermer">✕</button>
@@ -489,7 +489,7 @@ const state = {
   adhanOn: true, notifOn: false,
   school: 0, hour12: false, preAlert: 0, theme: 'dark',
   adjustments: { Fajr:0, Dhuhr:0, Asr:0, Maghrib:0, Isha:0, Sunrise:0 },
-  rawToday: null, rawTomorrow: null, done: {},
+  rawToday: null, rawTomorrow: null, done: {}, locationDefault: false,
   audioMode: 'chime', customAudio: null,
   customAudioName: '', customAudioUrl: null,
   fired: new Set(), preFired: new Set(),
@@ -506,7 +506,8 @@ function saveSettings(){
     lat: state.lat, lng: state.lng, city: state.city, method: state.method,
     adhanOn: state.adhanOn, notifOn: state.notifOn,
     school: state.school, hour12: state.hour12, preAlert: state.preAlert,
-    theme: state.theme, adjustments: state.adjustments
+    theme: state.theme, adjustments: state.adjustments,
+    locationDefault: state.locationDefault
   })); }catch(e){}
 }
 function loadSettings(){
@@ -514,7 +515,7 @@ function loadSettings(){
     const raw = localStorage.getItem(STORE_KEY);
     if(!raw) return;
     const s = JSON.parse(raw);
-    if(s.lat != null){ state.lat = s.lat; state.lng = s.lng; state.city = s.city || ''; }
+    if(s.lat != null){ state.lat = s.lat; state.lng = s.lng; state.city = s.city || ''; state.locationDefault = !!s.locationDefault; }
     if(s.method) state.method = s.method;
     if(typeof s.adhanOn  === 'boolean') state.adhanOn  = s.adhanOn;
     if(typeof s.notifOn  === 'boolean') state.notifOn  = s.notifOn;
@@ -710,11 +711,20 @@ function getCachedDay(date){
 async function fetchMonth(year, month){
   const url = `https://api.aladhan.com/v1/calendar/${year}/${month}`
             + `?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}&school=${state.school}`;
-  const r = await fetch(url);
-  if(!r.ok) throw new Error('HTTP ' + r.status);
-  const j = await r.json();
-  if(j.code !== 200) throw new Error('API');
-  return j.data;
+  let lastErr = null;
+  for(let attempt = 0; attempt < 2; attempt++){
+    try{
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const r = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if(j.code !== 200) throw new Error('API');
+      return j.data;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('API');
 }
 
 async function ensureMonth(key){
@@ -724,10 +734,7 @@ async function ensureMonth(key){
 
   if(existing && Date.now() - (existing.ts||0) < FRESH) return;
 
-  if(!state.online){
-    if(existing) return;
-    throw new Error('offline');
-  }
+  if(!state.online && existing) return;
   try{
     const [y,m] = key.split('-').map(Number);
     const data = await fetchMonth(y, m);
@@ -757,8 +764,8 @@ async function loadTimes(){
     await Promise.all([
       ensureMonth(monthKey(now)),
       ensureMonth(monthKey(tmr)),
-      ensureMonth(monthKey(in7)),
     ]);
+    ensureMonth(monthKey(in7)).then(() => renderWeek()).catch(() => {});
 
     const d1 = getCachedDay(now);
     const d2 = getCachedDay(tmr);
@@ -790,7 +797,10 @@ async function loadTimes(){
     console.error(err);
     if(!haveCache){
       $('#prayerList').innerHTML =
-        '<li class="loading">⚠️ Aucune donnée disponible.<br>Connectez-vous à internet une première fois pour télécharger le mois.</li>';
+        '<li class="loading">⚠️ Horaires indisponibles pour le moment.<br>Vérifiez votre connexion, puis réessayez.' +
+        '<br><br><button class="btn small" id="retryLoad">Réessayer</button></li>';
+      const retry = $('#retryLoad');
+      if(retry) retry.onclick = () => loadTimes();
     }
   }
 }
@@ -1183,8 +1193,9 @@ async function enablePush(){
 }
 
 /* ---------- Géolocalisation ---------- */
-function setLocation(lat, lng, label){
+function setLocation(lat, lng, label, isDefault){
   state.lat = lat; state.lng = lng; state.city = label || '';
+  state.locationDefault = !!isDefault;
   $('#location').textContent = label || `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
   $('#coordsTxt').textContent = `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
   saveSettings();
@@ -1203,7 +1214,7 @@ function geolocate(){
     err => {
       console.warn(err);
       toast('Géolocalisation refusée — cherchez votre ville');
-      if(state.lat == null) setLocation(48.8566, 2.3522, 'Paris (par défaut)');
+      if(state.lat == null || state.locationDefault) setLocation(48.8566, 2.3522, 'Paris (par défaut)', true);
     },
     { enableHighAccuracy:false, timeout:12000, maximumAge:600000 }
   );
@@ -1519,13 +1530,17 @@ function init(){
   window.addEventListener('focus', wakeUp);
   window.addEventListener('pageshow', wakeUp);
 
-  if(state.lat != null){
+  if(state.lat == null){
+    // Ne jamais bloquer l'écran sur la géolocalisation : horaires de Paris
+    // tout de suite, position réelle dès qu'elle est autorisée.
+    setLocation(48.8566, 2.3522, 'Paris (par défaut)', true);
+    geolocate();
+  }else{
     $('#location').textContent = state.city || `${state.lat.toFixed(3)}, ${state.lng.toFixed(3)}`;
     $('#coordsTxt').textContent = `${state.lat.toFixed(3)}, ${state.lng.toFixed(3)}`;
     loadTimes();
     fetchQibla();
-  }else{
-    geolocate();
+    if(state.locationDefault) geolocate();
   }
 
   setInterval(tick, 1000);
