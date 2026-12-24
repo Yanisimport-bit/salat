@@ -416,6 +416,7 @@
   <button class="btn block small" id="exportIcsBtn" style="margin-top:12px">Exporter 30 jours dans mon calendrier</button>
   <button class="btn sec block small" id="pushBtn" style="margin-top:10px">Activer les notifications push</button>
   <p class="hint" id="pushStatus"></p>
+  <button class="btn sec block small" id="testNotifBtn" style="margin-top:10px">Envoyer une notification de test</button>
   <button class="btn sec block small" id="shareBtn" style="margin-top:10px">Partager l’application</button>
 
   <h3>Données</h3>
@@ -428,7 +429,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v2.4</p>
+  <p class="version">Salat v2.5</p>
 </aside>
 
 <div class="install" id="installBanner">
@@ -1554,6 +1555,39 @@ function init(){
 }
 
 init();
+
+/* Ouverture depuis une notification de prière : proposer l'adhan en un tap
+   (iOS bloque le son automatique sans geste de l'utilisateur). */
+(function(){
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('adhan')) {
+      const b = document.getElementById('adhanBanner');
+      if (b) {
+        b.style.display = 'block';
+        b.onclick = () => { ensureCtx(); playAdhan(); b.style.display = 'none'; };
+        setTimeout(() => { b.style.display = 'none'; }, 120000);
+      }
+      history.replaceState(null, '', location.pathname);
+    }
+  } catch(e) {}
+  const tn = document.getElementById('testNotifBtn');
+  if (tn) tn.onclick = async () => {
+    try {
+      if (!('Notification' in window)) { toast('Notifications non supportées ici'); return; }
+      if (Notification.permission !== 'granted') await Notification.requestPermission();
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification('🕌 Salat — test', {
+        body: 'Voici le son et l\'aspect d\'une alerte de prière. Touchez pour ouvrir l\'app et écouter l\'adhan.',
+        icon: './icon-192.png', badge: './icon-192.png', tag: 'salat-test', renotify: true,
+        data: { url: './?adhan=1' },
+      });
+      toast('Notification de test envoyée');
+    } catch(e) { toast('Test impossible : ' + e.message); }
+  };
+})();
 </script>
+
+<button id="adhanBanner" style="display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:99;padding:18px;border:none;border-radius:16px;background:#c9a227;color:#111;font-size:18px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35)">🔊 Écouter l'adhan</button>
 </body>
 </html>

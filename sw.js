@@ -1,5 +1,5 @@
 /* Service Worker — Salat PWA */
-const CACHE = 'salat-shell-v8';
+const CACHE = 'salat-shell-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -89,10 +89,11 @@ self.addEventListener('push', event => {
 /* Clic sur une notification → ouvre / focus l'app */
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || './';
+  let url = (event.notification.data && event.notification.data.url) || './';
+  if (!url.includes('adhan=')) url = './?adhan=1';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-      for (const c of list) { if ('focus' in c) return c.focus(); }
+      for (const c of list) { if ('focus' in c) { if ('navigate' in c) c.navigate(url); return c.focus(); } }
       if (self.clients.openWindow) return self.clients.openWindow(url);
     })
   );
