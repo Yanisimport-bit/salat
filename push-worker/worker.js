@@ -123,6 +123,9 @@ export default {
       }
       const id = await hash(body.subscription.endpoint);
       await env.SUBS.put('sub:' + id, JSON.stringify(body));
+      try {
+        await sendPush(env, body, '🕌 Salat', 'Notifications activées : vous recevrez les alertes de prière même app fermée.', 'salat-welcome');
+      } catch (e) { console.error('welcome push failed', e); }
       return Response.json({ ok: true }, { headers: cors() });
     }
     return Response.json({ error: 'not found' }, { status: 404, headers: cors() });
