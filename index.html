@@ -428,7 +428,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v2.2</p>
+  <p class="version">Salat v2.3</p>
 </aside>
 
 <div class="install" id="installBanner">
@@ -459,7 +459,9 @@ const PRAYERS = [
 ];
 
 const METHODS = [
-  { id:12, name:'UOIF — Union des Organisations Islamiques de France' },
+  { id:12, name:'UOIF — Musulmans de France (12° / 12°)' },
+  { id:9901, name:'Grande Mosquée de Paris (16° / 15°)' },
+  { id:9902, name:'Angles 18° / 16°' },
   { id: 3, name:'Ligue Islamique Mondiale' },
   { id: 2, name:'ISNA — Amérique du Nord' },
   { id: 4, name:'Umm Al-Qura — La Mecque' },
@@ -709,8 +711,12 @@ function getCachedDay(date){
 }
 
 async function fetchMonth(year, month){
+  const custom = { 9901:'16,0,15', 9902:'18,0,16' }[state.method];
+  const methodParams = custom
+    ? `method=99&methodSettings=${custom}`
+    : `method=${state.method}`;
   const url = `https://api.aladhan.com/v1/calendar/${year}/${month}`
-            + `?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}&school=${state.school}`;
+            + `?latitude=${state.lat}&longitude=${state.lng}&${methodParams}&school=${state.school}`;
   let lastErr = null;
   for(let attempt = 0; attempt < 2; attempt++){
     try{

@@ -43,8 +43,10 @@ async function timingsFor(env, sub, year, month) {
   const cacheKey = `cal:${sub.lat.toFixed(3)}|${sub.lng.toFixed(3)}|${sub.method}|${sub.school}|${year}-${month}`;
   const cached = await env.SUBS.get(cacheKey, 'json');
   if (cached) return cached;
+  const custom = { 9901: '16,0,15', 9902: '18,0,16' }[sub.method];
+  const methodParams = custom ? `method=99&methodSettings=${custom}` : `method=${sub.method}`;
   const url = `https://api.aladhan.com/v1/calendar/${year}/${month}` +
-    `?latitude=${sub.lat}&longitude=${sub.lng}&method=${sub.method}&school=${sub.school || 0}`;
+    `?latitude=${sub.lat}&longitude=${sub.lng}&${methodParams}&school=${sub.school || 0}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error('Aladhan HTTP ' + r.status);
   const j = await r.json();
