@@ -1,5 +1,5 @@
 /* Service Worker — Salat PWA */
-const CACHE = 'salat-shell-v5';
+const CACHE = 'salat-shell-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,6 +40,21 @@ self.addEventListener('fetch', event => {
   // (l'app gère son propre cache dans localStorage).
   if (url.origin !== self.location.origin) return;
 
+  // Page principale : réseau d'abord (mises à jour immédiates),
+  // cache seulement si le réseau échoue. Fichiers statiques : cache d'abord.
+  if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/salat/')) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', clone));
+        }
+        return res;
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(req).then(cached => {
       const network = fetch(req).then(res => {
@@ -48,11 +63,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE).then(c => c.put(req, clone));
         }
         return res;
-      }).catch(() => {
-        if (req.mode === 'navigate') return caches.match('./index.html');
-        return cached;
-      });
-
+      }).catch(() => cached);
       return cached || network;
     })
   );
