@@ -61,3 +61,5 @@ Puis ouvrez `http://localhost:8000`.
 - `sw.js` — service worker pour le fonctionnement hors ligne
 - `icon.svg` — icône principale
 - `icon-maskable.svg` — icône pleine page pour les lanceurs Android
+- `icon-180.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` — icônes PNG pour iPhone et Android
+- `scripts/generate-icons.py` — régénère les icônes PNG (requiert Pillow)
