@@ -7,7 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Salat">
+<meta name="description" content="Horaires de prière, adhan, date hégirienne et direction de la Qibla, disponibles hors ligne.">
 <link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>Salat · Horaires de prière</title>
 <style>
@@ -96,6 +98,8 @@
   .prow .t{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:#cfd9e8}
   .prow.sunrise{opacity:.62}
   .prow.sunrise .fr{font-weight:500;font-size:14px}
+  .prow.passed{opacity:.45}
+  .prow.passed .t{text-decoration:line-through;text-decoration-thickness:1px}
   .prow.next{background:linear-gradient(90deg,rgba(47,214,165,.14),rgba(47,214,165,.02))}
   .prow.next .dot{background:var(--green);box-shadow:0 0 0 4px rgba(47,214,165,.16)}
   .prow.next .t{color:var(--green)}
@@ -196,6 +200,8 @@
     border:1px solid var(--border);background:var(--card);color:var(--text);
     padding:8px 14px;border-radius:10px;margin-right:12px;cursor:pointer;font-family:inherit;
   }
+  .audio-status{font-size:12.5px;color:var(--green);margin-top:9px;line-height:1.5}
+  .hidden{display:none !important}
   .toast{
     position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));
     transform:translate(-50%,80px);
@@ -273,7 +279,7 @@
 
 <div class="backdrop" id="backdrop"></div>
 
-<aside class="sheet" id="sheet">
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Réglages">
   <div class="grab"></div>
 
   <h3>Localisation</h3>
@@ -298,21 +304,23 @@
       <div class="lbl">Adhan automatique</div>
       <div class="sub">Joue un son à l'heure de chaque prière (app ouverte)</div>
     </div>
-    <button class="toggle on" id="adhanToggle" aria-label="Adhan"></button>
+    <button class="toggle on" id="adhanToggle" aria-label="Adhan automatique" aria-pressed="true"></button>
   </div>
   <div class="switch">
     <div>
       <div class="lbl">Notifications</div>
-      <div class="sub">Alerte système (nécessite iOS 16.4+ et app installée)</div>
+      <div class="sub">Alerte système quand l'app est ouverte ou vient d'être utilisée (iOS 16.4+ et app installée)</div>
     </div>
-    <button class="toggle" id="notifToggle" aria-label="Notifications"></button>
+    <button class="toggle" id="notifToggle" aria-label="Notifications" aria-pressed="false"></button>
   </div>
   <div style="margin-top:12px">
-    <label class="field">Son de l'adhan</label>
+    <label class="field" for="audioFile">Son de l'adhan</label>
     <input type="file" id="audioFile" accept="audio/*">
-    <p class="hint">Par défaut, un carillon est généré. Importez votre fichier MP3 d'adhan pour le remplacer (conservé tant que l'app reste ouverte).</p>
+    <p class="hint">Par défaut, un carillon est généré. Importez votre fichier MP3 d'adhan pour le remplacer : il est conservé sur cet appareil, même après fermeture de l'app.</p>
+    <p class="audio-status hidden" id="audioStatus" role="status"></p>
   </div>
   <button class="btn sec block small" id="testBtn" style="margin-top:12px">▶ Tester le son</button>
+  <button class="btn sec block small hidden" id="removeAudioBtn" style="margin-top:10px">Retirer le son personnalisé</button>
 
   <h3>Données</h3>
   <p class="hint" id="cacheInfo">—</p>
@@ -330,8 +338,9 @@
   <span class="ico">📲</span>
   <div class="txt">
     <b>Installer Salat</b>
-    Appuyez sur <b style="display:inline">Partager</b> puis <b style="display:inline">Sur l'écran d'accueil</b> pour l'utiliser hors ligne.
+    <span id="installText">Appuyez sur <b style="display:inline">Partager</b> puis <b style="display:inline">Sur l'écran d'accueil</b> pour l'utiliser hors ligne.</span>
   </div>
+  <button class="btn small hidden" id="installBtn">Installer</button>
   <button class="x" id="installClose" aria-label="Fermer">✕</button>
 </div>
 
@@ -379,6 +388,7 @@ const state = {
   next: null, qibla: null, heading: null,
   adhanOn: true, notifOn: false,
   audioMode: 'chime', customAudio: null,
+  customAudioName: '', customAudioUrl: null,
   fired: new Set(),
   online: navigator.onLine,
 };
@@ -404,6 +414,102 @@ function loadSettings(){
     if(typeof s.adhanOn  === 'boolean') state.adhanOn  = s.adhanOn;
     if(typeof s.notifOn  === 'boolean') state.notifOn  = s.notifOn;
   }catch(e){}
+}
+
+/* ---------- Adhan personnalisé persistant (IndexedDB) ---------- */
+const AUDIO_DB = 'salat-audio';
+const AUDIO_STORE = 'files';
+const AUDIO_KEY = 'adhan';
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+
+function openAudioDb(){
+  return new Promise((resolve, reject) => {
+    if(!('indexedDB' in window)){ reject(new Error('indexeddb-unsupported')); return; }
+    const req = indexedDB.open(AUDIO_DB, 1);
+    req.onupgradeneeded = () => {
+      if(!req.result.objectStoreNames.contains(AUDIO_STORE)){
+        req.result.createObjectStore(AUDIO_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('indexeddb-open'));
+  });
+}
+
+async function audioDbRequest(mode, run){
+  const db = await openAudioDb();
+  try{
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(AUDIO_STORE, mode);
+      const req = run(tx.objectStore(AUDIO_STORE));
+      let result;
+      req.onsuccess = () => { result = req.result; };
+      req.onerror = () => reject(req.error || new Error('indexeddb-request'));
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error || new Error('indexeddb-transaction'));
+      tx.onabort = () => reject(tx.error || new Error('indexeddb-aborted'));
+    });
+  }finally{
+    db.close();
+  }
+}
+
+function setCustomAudio(blob, name){
+  if(state.customAudioUrl) URL.revokeObjectURL(state.customAudioUrl);
+  state.customAudioUrl = URL.createObjectURL(blob);
+  state.customAudio = new Audio(state.customAudioUrl);
+  state.customAudio.preload = 'auto';
+  state.customAudioName = name || 'Son personnalisé';
+  state.audioMode = 'custom';
+  updateAudioUI();
+}
+
+function clearCustomAudio(){
+  if(state.customAudio){ state.customAudio.pause(); }
+  if(state.customAudioUrl) URL.revokeObjectURL(state.customAudioUrl);
+  state.customAudio = null;
+  state.customAudioUrl = null;
+  state.customAudioName = '';
+  state.audioMode = 'chime';
+  updateAudioUI();
+}
+
+function updateAudioUI(){
+  const status = $('#audioStatus');
+  const removeBtn = $('#removeAudioBtn');
+  if(!status || !removeBtn) return;
+  const hasCustom = state.audioMode === 'custom' && !!state.customAudio;
+  status.classList.toggle('hidden', !hasCustom);
+  removeBtn.classList.toggle('hidden', !hasCustom);
+  if(hasCustom){
+    status.textContent = `✓ ${state.customAudioName} — conservé sur cet appareil`;
+  }
+}
+
+async function restoreCustomAudio(){
+  try{
+    const saved = await audioDbRequest('readonly', store => store.get(AUDIO_KEY));
+    if(saved && saved.blob) setCustomAudio(saved.blob, saved.name);
+  }catch(e){
+    console.warn('adhan restore', e);
+  }
+}
+
+async function saveCustomAudio(file){
+  await audioDbRequest('readwrite', store => store.put(
+    { blob: file, name: file.name, type: file.type, savedAt: Date.now() },
+    AUDIO_KEY
+  ));
+  setCustomAudio(file, file.name);
+}
+
+async function deleteCustomAudio(){
+  try{
+    await audioDbRequest('readwrite', store => store.delete(AUDIO_KEY));
+  }catch(e){
+    console.warn('adhan delete', e);
+  }
+  clearCustomAudio();
 }
 
 /* ---------- Cache calendrier (offline) ---------- */
@@ -539,10 +645,14 @@ function renderList(){
     }
   }
 
+  const now = new Date();
   for(const it of items){
     const li = document.createElement('li');
+    const passed = timeToDate(it.time, now).getTime() <= now.getTime()
+      && !(it.isPrayer && it.key === nextKey);
     li.className = 'prow'
       + (it.isPrayer ? '' : ' sunrise')
+      + (passed ? ' passed' : '')
       + (it.isPrayer && it.key === nextKey ? ' next' : '');
     li.innerHTML = `
       <span class="dot"></span>
@@ -607,8 +717,10 @@ function tick(force){
   state.next = n;
 
   if(changed || force){
+    const isTomorrow = n.date.toDateString() !== now.toDateString();
     $('#nextName').textContent = n.prayer.fr;
-    $('#nextTime').textContent = `à ${two(n.date.getHours())}:${two(n.date.getMinutes())}`;
+    $('#nextTime').textContent =
+      `${isTomorrow ? 'demain ' : ''}à ${two(n.date.getHours())}:${two(n.date.getMinutes())}`;
     renderList();
   }
 
@@ -748,15 +860,21 @@ function geolocate(){
 
 /* ---------- Qibla ---------- */
 async function fetchQibla(){
+  if(state.lat == null || state.lng == null) return;
   try{
     const r = await fetch(`https://api.aladhan.com/v1/qibla/${state.lat}/${state.lng}`);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
-    state.qibla = j.data.direction;
+    const direction = Number(j?.data?.direction);
+    if(!Number.isFinite(direction)) throw new Error('qibla-data');
+    state.qibla = direction;
     try{ localStorage.setItem('salat.qibla.'+locKey(), String(state.qibla)); }catch(e){}
     renderQibla();
   }catch(e){
-    const c = localStorage.getItem('salat.qibla.'+locKey());
-    if(c){ state.qibla = parseFloat(c); renderQibla(); }
+    try{
+      const c = localStorage.getItem('salat.qibla.'+locKey());
+      if(c){ state.qibla = parseFloat(c); renderQibla(); }
+    }catch(err){}
   }
 }
 
@@ -831,21 +949,32 @@ function initSettingsUI(){
 
   const at = $('#adhanToggle');
   at.classList.toggle('on', state.adhanOn);
+  at.setAttribute('aria-pressed', String(state.adhanOn));
   at.onclick = () => {
     state.adhanOn = !state.adhanOn;
     at.classList.toggle('on', state.adhanOn);
+    at.setAttribute('aria-pressed', String(state.adhanOn));
     saveSettings(); ensureCtx();
   };
 
   const nt = $('#notifToggle');
   const canNotif = 'Notification' in window && 'serviceWorker' in navigator;
-  nt.classList.toggle('on', state.notifOn && canNotif && Notification.permission === 'granted');
+  const notifActive = state.notifOn && canNotif && Notification.permission === 'granted';
+  nt.classList.toggle('on', notifActive);
+  nt.setAttribute('aria-pressed', String(notifActive));
   nt.onclick = async () => {
     if(!canNotif){ toast('Notifications non supportées ici'); return; }
-    if(state.notifOn){ state.notifOn = false; nt.classList.remove('on'); saveSettings(); return; }
+    if(state.notifOn){
+      state.notifOn = false;
+      nt.classList.remove('on');
+      nt.setAttribute('aria-pressed', 'false');
+      saveSettings();
+      return;
+    }
     const p = await Notification.requestPermission();
     state.notifOn = (p === 'granted');
     nt.classList.toggle('on', state.notifOn);
+    nt.setAttribute('aria-pressed', String(state.notifOn));
     saveSettings();
     toast(state.notifOn ? 'Notifications activées ✓' : 'Permission refusée');
   };
@@ -853,17 +982,43 @@ function initSettingsUI(){
   $('#geoBtn').onclick = geolocate;
   $('#cityInput').addEventListener('input', e => searchCity(e.target.value));
 
-  $('#audioFile').addEventListener('change', e => {
+  $('#audioFile').addEventListener('change', async e => {
     const f = e.target.files[0]; if(!f) return;
-    state.customAudio = new Audio(URL.createObjectURL(f));
-    state.audioMode = 'custom';
-    toast('Son personnalisé chargé ✓');
+    if(f.type && !f.type.startsWith('audio/')){
+      toast('Choisissez un fichier audio');
+      e.target.value = '';
+      return;
+    }
+    if(f.size > MAX_AUDIO_BYTES){
+      toast('Fichier trop lourd (25 Mo maximum)');
+      e.target.value = '';
+      return;
+    }
+    try{
+      await saveCustomAudio(f);
+      toast('Son personnalisé conservé sur cet appareil ✓');
+    }catch(err){
+      console.warn('adhan save', err);
+      setCustomAudio(f, f.name);
+      toast('Son chargé, mais impossible de le conserver sur cet appareil');
+    }
   });
 
   $('#testBtn').onclick = () => { ensureCtx(); playAdhan(); toast('Test du son…'); };
 
+  $('#removeAudioBtn').onclick = async () => {
+    await deleteCustomAudio();
+    $('#audioFile').value = '';
+    toast('Son personnalisé retiré — carillon réactivé');
+  };
+
   $('#clearCacheBtn').onclick = () => {
-    try{ localStorage.removeItem(CAL_KEY); }catch(e){}
+    try{
+      localStorage.removeItem(CAL_KEY);
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('salat.qibla.'))
+        .forEach(k => localStorage.removeItem(k));
+    }catch(e){}
     toast('Cache vidé — rechargement…');
     setTimeout(() => location.reload(), 700);
   };
@@ -871,6 +1026,10 @@ function initSettingsUI(){
   $('#openSettings').onclick = openSheet;
   $('#backdrop').onclick = closeSheet;
   $('#compassBtn').onclick = enableCompass;
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape') closeSheet();
+  });
+  updateAudioUI();
 }
 
 /* ---------- Réseau ---------- */
@@ -881,14 +1040,44 @@ function updateOnline(){
 window.addEventListener('online',  () => { updateOnline(); loadTimes(); });
 window.addEventListener('offline', updateOnline);
 
-/* ---------- Bannière d'installation iOS ---------- */
+/* ---------- Bannière d'installation ---------- */
+let deferredInstallPrompt = null;
+
+function isStandalone(){
+  return window.navigator.standalone === true
+    || window.matchMedia('(display-mode: standalone)').matches;
+}
+
 function maybeShowInstall(){
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-  const standalone = window.navigator.standalone === true
-    || window.matchMedia('(display-mode: standalone)').matches;
   const dismissed = localStorage.getItem('salat.install.dismissed') === '1';
-  if(isIOS && !standalone && !dismissed) $('#installBanner').classList.add('show');
+  if(isIOS && !isStandalone() && !dismissed) $('#installBanner').classList.add('show');
 }
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const dismissed = localStorage.getItem('salat.install.dismissed') === '1';
+  if(isStandalone() || dismissed) return;
+  $('#installText').textContent = 'Installez Salat sur votre écran d’accueil pour l’utiliser hors ligne.';
+  $('#installBtn').classList.remove('hidden');
+  $('#installBanner').classList.add('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  $('#installBanner').classList.remove('show');
+  localStorage.setItem('salat.install.dismissed', '1');
+});
+
+$('#installBtn').onclick = async () => {
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice.catch(() => null);
+  deferredInstallPrompt = null;
+  $('#installBanner').classList.remove('show');
+};
+
 $('#installClose').onclick = () => {
   $('#installBanner').classList.remove('show');
   localStorage.setItem('salat.install.dismissed', '1');
@@ -907,6 +1096,7 @@ async function registerSW(){
 function init(){
   loadSettings();
   initSettingsUI();
+  restoreCustomAudio();
   updateOnline();
   maybeShowInstall();
   registerSW();

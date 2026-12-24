@@ -9,12 +9,19 @@
   "background_color": "#070d18",
   "theme_color": "#070d18",
   "lang": "fr",
+  "categories": ["lifestyle", "utilities"],
   "icons": [
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
