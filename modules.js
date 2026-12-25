@@ -1,4 +1,4 @@
-/* Salat PWA v3.1 — Coran / Hadiths / Invocations / Plus (web, iPhone) */
+/* Salat PWA v3.2 — Coran / Hadiths / Invocations / Plus (web, iPhone) */
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -339,11 +339,25 @@ function initPlus(){
     if(tCount>=tGoal){ toastM('Objectif atteint — تقبل الله'); } renderT(); };
   $('#tasbihReset').onclick=()=>{ tCount=0; renderT(); };
   renderT();
-  // 99 noms
-  fetchJSON('./data/names99.json').then(names=>{
-    $('#names99').innerHTML=names.map((n,i)=>`<div class="name99"><span class="n99num">${i+1}</span>
-      <span class="n99ar" dir="rtl" lang="ar">${esc(n[0])}</span>
-      <span class="n99tr">${esc(n[1])}</span><span class="n99fr">${esc(n[2])}</span></div>`).join('');
-  }).catch(()=>{ $('#names99').innerHTML='<p class="hint">Chargement impossible.</p>'; });
+  // 99 noms : cachés dans une case, on appuie pour les ouvrir
+  let namesLoaded=false;
+  const namesSection=$('#names99Section'), namesBtn=$('#plusNamesBtn');
+  const loadNames=()=>{
+    if(namesLoaded) return; namesLoaded=true;
+    fetchJSON('./data/names99.json').then(names=>{
+      $('#names99').innerHTML=names.map((n,i)=>`<div class="name99"><span class="n99num">${i+1}</span>
+        <span class="n99ar" dir="rtl" lang="ar">${esc(n[0])}</span>
+        <span class="n99tr">${esc(n[1])}</span><span class="n99fr">${esc(n[2])}</span></div>`).join('');
+    }).catch(()=>{ namesLoaded=false; $('#names99').innerHTML='<p class="hint">Chargement impossible.</p>'; });
+  };
+  const setNamesOpen=open=>{
+    namesSection.classList.toggle('hidden',!open);
+    namesBtn.setAttribute('aria-expanded',String(open));
+    const sub=namesBtn.querySelector('.sub');
+    if(sub) sub.textContent=open?'Appuie pour fermer':'Appuie pour ouvrir';
+    if(open){ loadNames(); namesSection.scrollIntoView({behavior:'smooth',block:'start'}); }
+  };
+  namesBtn.onclick=()=>setNamesOpen(namesSection.classList.contains('hidden'));
+  $('#names99Close').onclick=()=>{ setNamesOpen(false); window.scrollTo({top:0,behavior:'smooth'}); };
 }
 })();

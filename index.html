@@ -451,6 +451,7 @@
     color:var(--text);font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;
     display:flex;flex-direction:column;align-items:center;gap:8px}
   .plus-tile .pic{font-size:28px}
+  .plus-tile .sub{font-size:12px;color:var(--muted);font-weight:600}
   .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .zgrid label{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:5px}
   .zgrid input{padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);
@@ -620,6 +621,7 @@
   <div class="plus-grid">
     <button class="plus-tile" id="plusSettingsBtn"><span class="pic">⚙️</span>Réglages</button>
     <button class="plus-tile" id="plusShareBtn"><span class="pic">↗️</span>Partager Salat</button>
+    <button class="plus-tile" id="plusNamesBtn" style="grid-column:1/-1" aria-expanded="false" aria-controls="names99Section"><span class="pic">✨</span>Les 99 noms d’Allah<span class="sub">Appuie pour ouvrir</span></button>
   </div>
   <section class="card qibla-card">
     <h3 data-i18n="qiblaTitle">Direction de la Qibla</h3>
@@ -657,8 +659,11 @@
     <button class="tasbih-btn" id="tasbihBtn">Compter</button>
     <button class="btn sec block small" id="tasbihReset" style="margin-top:14px">Remettre à zéro</button>
   </section>
-  <section class="card">
-    <h3 style="margin-bottom:12px">✨ Les 99 noms d’Allah</h3>
+  <section class="card hidden" id="names99Section">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+      <h3>✨ Les 99 noms d’Allah</h3>
+      <button class="backbtn" id="names99Close">‹ Fermer</button>
+    </div>
     <div class="names99" id="names99"></div>
   </section>
   <p class="hint">Salat est gratuite, sans publicité. Coran : texte uthmani et traduction de Muhammad Hamidullah. Hadiths : hadith-api (fawazahmed0). Invocations : Citadelle du Musulman, distribution gratuite.</p>
@@ -800,7 +805,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v3.1</p>
+  <p class="version">Salat v3.2</p>
 </aside>
 
 <div class="install" id="installBanner">

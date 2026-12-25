@@ -1,5 +1,5 @@
 /* Service Worker — Salat PWA */
-const CACHE = 'salat-shell-v11';
+const CACHE = 'salat-shell-v12';
 const APP_SHELL = [
   './',
   './index.html',
