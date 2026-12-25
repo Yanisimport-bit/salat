@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Salat">
 <meta name="description" content="Horaires de prière, adhan, date hégirienne et direction de la Qibla, disponibles hors ligne.">
 <link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-180.png" sizes="180x180">
@@ -365,12 +367,115 @@
   html[dir="rtl"] .toggle.on::after{transform:translateX(-21px)}
   .plist .loading{grid-column:1/-1}
   @media (max-width:380px){.hero-count{font-size:48px}.tcell .fr{font-size:10.5px}.tcell .t{font-size:12.5px}}
+
+  /* v3.1 onglets + modules */
+  .wrap{padding-bottom:110px}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);
+    background:rgba(7,13,24,.97);border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  html[data-theme="light"] .tabbar{background:rgba(255,253,246,.97)}
+  .tabbar button{background:none;border:0;color:var(--muted);font-family:inherit;font-size:11px;font-weight:700;
+    padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px}
+  .tabbar button .tic{font-size:20px;line-height:1}
+  .tabbar button.on{color:var(--green)}
+  .view-head{display:flex;align-items:center;gap:10px;margin:18px 2px 12px}
+  .view-head h2{font-size:22px;flex:1}
+  .backbtn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;
+    padding:9px 14px;font-family:inherit;font-weight:700;cursor:pointer}
+  .search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--border);
+    background:var(--card);color:var(--text);font-family:inherit;font-size:15px;margin-bottom:12px}
+  .srow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);
+    border:1px solid var(--border);border-radius:16px;padding:13px 14px;margin-bottom:9px;cursor:pointer;
+    color:var(--text);font-family:inherit}
+  .snum{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:rgba(47,214,165,.13);color:var(--green);font-weight:800;font-size:15px}
+  .smain{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .sname{font-weight:700;font-size:15.5px}
+  .smeta{font-size:12px;color:var(--muted)}
+  .sar{font-family:'Amiri',serif;font-size:21px;color:var(--gold);flex:none;letter-spacing:normal}
+  .seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:12px}
+  .seg button{flex:1;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:700;
+    padding:10px 6px;border-radius:10px;cursor:pointer;font-size:13.5px}
+  .seg button.on{background:rgba(47,214,165,.18);color:var(--green)}
+  .var{font-family:'Amiri Quran','Amiri',serif;font-size:27px;line-height:2.15;text-align:right;
+    letter-spacing:normal;word-spacing:normal}
+  .bismala{font-family:'Amiri Quran','Amiri',serif;font-size:28px;text-align:center;color:var(--gold);
+    line-height:2;margin:8px 0 16px;letter-spacing:normal}
+  .verse,.hcard{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:11px}
+  .verse.playing{border-color:var(--green);background:rgba(47,214,165,.10)}
+  .verse-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .vnum{font-size:12px;font-weight:800;color:var(--green);background:rgba(47,214,165,.13);
+    padding:4px 10px;border-radius:999px;direction:ltr}
+  .vplay,.favbtn{background:none;border:1px solid var(--border);color:var(--text);width:36px;height:36px;
+    border-radius:50%;cursor:pointer;font-size:14px}
+  .favbtn.on{color:var(--gold);border-color:var(--gold)}
+  .vfr,.hfr{font-size:15px;line-height:1.65;margin-top:8px}
+  .htr{font-size:13.5px;color:var(--muted);font-style:italic;line-height:1.6;margin-top:6px}
+  .href{font-size:12px;color:var(--muted);margin-top:8px}
+  .medal{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;
+    border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b0,#e3b95c 70%);color:#5a4300;
+    font-size:13px;font-family:'Amiri',serif;padding:0 4px;vertical-align:middle}
+  /* Mushaf */
+  .mushaf-frame{background:#fdf6e3;color:#2a2118;border-radius:14px;padding:14px 16px 10px;
+    border:3px double #c9a227;box-shadow:inset 0 0 0 2px #fdf6e3,inset 0 0 0 4px #e3b95c,0 10px 30px rgba(0,0,0,.35)}
+  .mushaf-band{height:14px;border-radius:4px;margin:2px 0 10px;
+    background:repeating-linear-gradient(45deg,#c9a227 0 8px,#8a6d1f 8px 16px,#e9d28a 16px 24px)}
+  .mushaf-band:last-of-type{margin:10px 0 2px}
+  .mushaf-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .mushaf-cart{font-family:'Amiri',serif;font-size:17px;color:#5a4300;background:linear-gradient(180deg,#f7e3a1,#e3b95c);
+    border:1px solid #b98f1e;border-radius:999px;padding:3px 16px;letter-spacing:normal}
+  .mushaf-text{font-family:'Amiri Quran','Amiri',serif;font-size:29px;line-height:2.2;text-align:justify;
+    letter-spacing:normal;word-spacing:normal}
+  .mushaf-surah-title{display:block;text-align:center;font-family:'Amiri',serif;font-size:24px;color:#5a4300;
+    background:linear-gradient(180deg,#f7e3a1,#e3b95c);border:1px solid #b98f1e;border-radius:10px;
+    padding:4px 10px;margin:14px 0 6px;letter-spacing:normal}
+  .mushaf-bismala{display:block;text-align:center;font-size:28px;line-height:2;color:#7a5c00;letter-spacing:normal}
+  .mv{cursor:pointer;border-radius:6px}
+  .mv.playing{background:rgba(47,214,165,.35)}
+  .mushaf-pagenum{text-align:center;font-family:'Amiri',serif;font-size:17px;color:#5a4300;margin-top:4px}
+  .mushaf-nav{display:flex;align-items:center;gap:8px;margin:12px 0}
+  .mushaf-nav input{width:76px;padding:10px;border-radius:12px;border:1px solid var(--border);
+    background:var(--card);color:var(--text);font-family:inherit;text-align:center}
+  .mushaf-nav .sp{flex:1}
+  .counter{margin-top:12px;background:rgba(47,214,165,.13);border:1px solid var(--green);color:var(--green);
+    font-family:inherit;font-weight:800;font-size:16px;padding:10px 22px;border-radius:999px;cursor:pointer}
+  .counter.done{background:var(--green);color:#06251b}
+  .playerbar{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:61;
+    display:flex;align-items:center;gap:8px;background:#0d1a2e;border:1px solid var(--border);
+    border-radius:16px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  html[data-theme="light"] .playerbar{background:#fffdf6}
+  .playerbar .plabel{flex:1;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .playerbar button{background:rgba(47,214,165,.15);border:0;color:var(--green);width:40px;height:40px;
+    border-radius:50%;cursor:pointer;font-size:16px;flex:none}
+  .plus-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .plus-tile{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px 12px;
+    color:var(--text);font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:8px}
+  .plus-tile .pic{font-size:28px}
+  .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .zgrid label{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:5px}
+  .zgrid input{padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);
+    color:var(--text);font-family:inherit;font-size:15px}
+  .zresult{margin-top:14px;font-size:15px;line-height:1.8}
+  .zgold{color:var(--gold);font-size:18px}
+  .tasbih-word{font-family:'Amiri Quran','Amiri',serif;font-size:38px;text-align:center;line-height:1.9;letter-spacing:normal}
+  .tasbih-count{text-align:center;font-size:26px;font-weight:800;margin:6px 0 14px;font-variant-numeric:tabular-nums}
+  .tasbih-btn{display:block;margin:0 auto;width:150px;height:150px;border-radius:50%;border:3px solid var(--green);
+    background:radial-gradient(circle at 35% 30%,rgba(47,214,165,.35),rgba(47,214,165,.08));
+    color:var(--green);font-family:inherit;font-weight:800;font-size:17px;cursor:pointer}
+  .names99{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .name99{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 8px;
+    display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+  .n99num{font-size:10.5px;color:var(--muted);font-weight:700}
+  .n99ar{font-family:'Amiri',serif;font-size:24px;color:var(--gold);line-height:1.7;letter-spacing:normal}
+  .n99tr{font-size:12.5px;font-weight:700}
+  .n99fr{font-size:11px;color:var(--muted);line-height:1.4}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
 <div class="bg"></div>
 
-<main class="wrap">
+<main class="wrap" id="view-priere">
   <header class="top">
     <div class="brand">
       <div class="brand-mark">☾</div>
@@ -446,6 +551,76 @@
     <div class="night-pill"><span class="np-ic" aria-hidden="true">✦</span><span class="np-lab" data-i18n="lastThird">Dernier tiers de la nuit</span><b id="nightThird">--:--</b></div>
   </div>
 
+
+</main>
+
+<main class="wrap hidden" id="view-coran">
+  <div id="quranHome">
+    <div class="view-head"><h2>📖 Coran</h2></div>
+    <label class="field" for="reciterSel">Récitateur</label>
+    <select id="reciterSel" style="width:100%;padding:12px;border-radius:12px;margin-bottom:12px"></select>
+    <div id="quranResume" style="margin-bottom:12px"></div>
+    <input class="search" id="surahSearch" type="search" placeholder="Rechercher une sourate…">
+    <div id="surahList"><p class="hint">Chargement…</p></div>
+  </div>
+  <div id="quranReader" class="hidden">
+    <div class="view-head"><button class="backbtn" id="readerBack">‹ Sourates</button><h2 id="readerTitle"></h2>
+      <button class="backbtn" id="readerPlayBtn">▶ Écouter</button></div>
+    <div class="seg"><button id="modeMushafBtn">Mushaf</button><button id="modeVersesBtn">Versets + traduction</button></div>
+    <div id="mushafBox">
+      <div id="mushafPage"></div>
+      <div class="mushaf-nav">
+        <button class="btn small sec" id="mushafPrevBtn">Page précédente →</button>
+        <span class="sp"></span><b id="mushafPageLabel"></b><span class="sp"></span>
+        <button class="btn small sec" id="mushafNextBtn">← Page suivante</button>
+      </div>
+      <div class="mushaf-nav">
+        <input id="mushafGoInput" type="number" min="1" max="604" placeholder="Page">
+        <button class="btn small" id="mushafGoBtn">Aller</button>
+        <span class="sp"></span>
+        <button class="btn small sec" id="mushafBookmarkBtn">🔖 Marquer cette page</button>
+      </div>
+      <p class="hint">Glissez vers la droite pour la page suivante, comme un vrai mushaf. Touchez un verset pour l’écouter.</p>
+    </div>
+    <div id="versesBox" class="hidden"><div id="versesList"></div></div>
+  </div>
+</main>
+
+<main class="wrap hidden" id="view-hadiths">
+  <div id="hadithHome">
+    <div class="view-head"><h2>📜 Hadiths</h2></div>
+    <div id="collectionList"></div>
+  </div>
+  <div id="hadithReader" class="hidden">
+    <div class="view-head"><button class="backbtn" id="hadithBack">‹ Recueils</button><h2 id="hadithTitle"></h2></div>
+    <div class="seg" id="hadithLangSeg">
+      <button data-hmode="fr">Français</button><button data-hmode="both">Français + Arabe</button><button data-hmode="ar">Arabe</button>
+    </div>
+    <input class="search" id="hadithSearch" type="search" placeholder="Rechercher dans ce recueil…">
+    <p class="hint" id="hadithCount"></p>
+    <div id="hadithList"></div>
+  </div>
+</main>
+
+<main class="wrap hidden" id="view-invocations">
+  <div id="hisnHome">
+    <div class="view-head"><h2>🤲 Invocations</h2></div>
+    <p class="hint">La Citadelle du Musulman — arabe, translittération et français.</p>
+    <input class="search" id="hisnSearch" type="search" placeholder="Rechercher une catégorie…">
+    <div id="hisnCats"></div>
+  </div>
+  <div id="hisnReader" class="hidden">
+    <div class="view-head"><button class="backbtn" id="hisnBack">‹ Catégories</button><h2 id="hisnTitle"></h2></div>
+    <div id="hisnList"></div>
+  </div>
+</main>
+
+<main class="wrap hidden" id="view-plus">
+  <div class="view-head"><h2>☾ Plus</h2></div>
+  <div class="plus-grid">
+    <button class="plus-tile" id="plusSettingsBtn"><span class="pic">⚙️</span>Réglages</button>
+    <button class="plus-tile" id="plusShareBtn"><span class="pic">↗️</span>Partager Salat</button>
+  </div>
   <section class="card qibla-card">
     <h3 data-i18n="qiblaTitle">Direction de la Qibla</h3>
     <div class="compass">
@@ -460,11 +635,50 @@
     <button class="btn small sec" id="compassBtn" data-i18n="enableCompass">Activer la boussole</button>
   </section>
 
-  <section class="card week-card">
-    <h3 data-i18n="nextDays">Prochains jours</h3>
-    <div id="weekList"><p class="hint">Chargement…</p></div>
+  <section class="card">
+    <h3 style="margin-bottom:12px">🧮 Calculateur de Zakat</h3>
+    <div class="zgrid">
+      <label>Argent liquide (€)<input id="zCash" type="number" inputmode="decimal" value="0"></label>
+      <label>Marchandises (€)<input id="zStock" type="number" inputmode="decimal" value="0"></label>
+      <label>Or (grammes)<input id="zGold" type="number" inputmode="decimal" value="0"></label>
+      <label>Prix de l’or (€/g)<input id="zGoldPrice" type="number" inputmode="decimal" value="75"></label>
+      <label>Argent métal (grammes)<input id="zSilver" type="number" inputmode="decimal" value="0"></label>
+      <label>Prix de l’argent (€/g)<input id="zSilverPrice" type="number" inputmode="decimal" value="1"></label>
+      <label>Dettes (€)<input id="zDebt" type="number" inputmode="decimal" value="0"></label>
+    </div>
+    <p class="zresult" id="zResult"></p>
   </section>
+  <section class="card">
+    <h3 style="margin-bottom:12px">📿 Tasbih</h3>
+    <select id="tasbihSel" style="width:100%;padding:12px;border-radius:12px;margin-bottom:10px;font-family:'Amiri',serif;font-size:19px"></select>
+    <div class="seg" id="tasbihGoals"><button data-goal="33" class="on">33</button><button data-goal="99">99</button><button data-goal="100">100</button></div>
+    <p class="tasbih-word" id="tasbihWord" dir="rtl" lang="ar"></p>
+    <p class="tasbih-count" id="tasbihCount">0 / 33</p>
+    <button class="tasbih-btn" id="tasbihBtn">Compter</button>
+    <button class="btn sec block small" id="tasbihReset" style="margin-top:14px">Remettre à zéro</button>
+  </section>
+  <section class="card">
+    <h3 style="margin-bottom:12px">✨ Les 99 noms d’Allah</h3>
+    <div class="names99" id="names99"></div>
+  </section>
+  <p class="hint">Salat est gratuite, sans publicité. Coran : texte uthmani et traduction de Muhammad Hamidullah. Hadiths : hadith-api (fawazahmed0). Invocations : Citadelle du Musulman, distribution gratuite.</p>
 </main>
+
+<div class="playerbar hidden" id="playerBar">
+  <button id="playerPrev" aria-label="Verset précédent">⏮</button>
+  <button id="playerToggle" aria-label="Lecture / pause">▶</button>
+  <button id="playerNext" aria-label="Verset suivant">⏭</button>
+  <span class="plabel" id="playerLabel"></span>
+  <button id="playerClose" aria-label="Fermer le lecteur">✕</button>
+</div>
+
+<nav class="tabbar">
+  <button data-view="priere" class="on"><span class="tic">🕌</span>Prière</button>
+  <button data-view="coran"><span class="tic">📖</span>Coran</button>
+  <button data-view="hadiths"><span class="tic">📜</span>Hadiths</button>
+  <button data-view="invocations"><span class="tic">🤲</span>Invocations</button>
+  <button data-view="plus"><span class="tic">☾</span>Plus</button>
+</nav>
 
 <div class="backdrop" id="backdrop"></div>
 
@@ -586,7 +800,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v3.0</p>
+  <p class="version">Salat v3.1</p>
 </aside>
 
 <div class="install" id="installBanner">
@@ -607,6 +821,9 @@
    ========================================================= */
 
 const $ = s => document.querySelector(s);
+let __toastTimer=null;
+function toast(msg){ const el=document.getElementById('toast'); if(!el) return; el.textContent=msg; el.classList.add('show'); clearTimeout(__toastTimer); __toastTimer=setTimeout(()=>el.classList.remove('show'),3200); }
+window.toast=toast;
 
 const PRAYERS = [
   { key:'Fajr',    fr:'Fajr',    ar:'الفجر'  },
@@ -1128,7 +1345,7 @@ function renderList(){
 
 /* ---------- Vue 7 jours ---------- */
 function renderWeek(){
-  const box = $('#weekList');
+  const box = $('#weekList'); if(!box) return;
   if(!box || state.lat == null) return;
   const head = '<div class="wrow head"><span class="d"></span>' +
     PRAYERS.map(p => `<span>${p.fr}</span>`).join('') + '</div>';
@@ -1884,5 +2101,6 @@ init();
 </script>
 
 <button id="adhanBanner" style="display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:99;padding:18px;border:none;border-radius:16px;background:#c9a227;color:#111;font-size:18px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35)">🔊 Écouter l'adhan</button>
+<script src="./modules.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* Service Worker — Salat PWA */
-const CACHE = 'salat-shell-v10';
+const CACHE = 'salat-shell-v11';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
+  './modules.js',
 ];
 
 self.addEventListener('install', event => {
