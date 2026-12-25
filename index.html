@@ -258,7 +258,7 @@
   .wrow.head{border-top:none;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
   .wrow .d{text-align:left;font-weight:650;text-transform:capitalize}
   .wrow.today{color:var(--green);font-weight:700}
-  .adj-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .adj-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .adj-grid label{font-size:12.5px;color:var(--muted);display:block}
   .adj-grid input{width:100%;margin-top:5px;padding:11px 12px;border-radius:12px;
     border:1px solid var(--border);background:rgba(128,140,160,.08);color:var(--text);
@@ -446,15 +446,15 @@
   .playerbar .plabel{flex:1;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .playerbar button{background:rgba(47,214,165,.15);border:0;color:var(--green);width:40px;height:40px;
     border-radius:50%;cursor:pointer;font-size:16px;flex:none}
-  .plus-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .plus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
   .plus-tile{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px 12px;
     color:var(--text);font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;
     display:flex;flex-direction:column;align-items:center;gap:8px}
   .plus-tile .pic{font-size:28px}
   .plus-tile .sub{font-size:12px;color:var(--muted);font-weight:600}
-  .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .zgrid label{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:5px}
-  .zgrid input{padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);
+  .zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .zgrid label{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .zgrid input{width:100%;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);
     color:var(--text);font-family:inherit;font-size:15px}
   .zresult{margin-top:14px;font-size:15px;line-height:1.8}
   .zgold{color:var(--gold);font-size:18px}
@@ -463,7 +463,7 @@
   .tasbih-btn{display:block;margin:0 auto;width:150px;height:150px;border-radius:50%;border:3px solid var(--green);
     background:radial-gradient(circle at 35% 30%,rgba(47,214,165,.35),rgba(47,214,165,.08));
     color:var(--green);font-family:inherit;font-weight:800;font-size:17px;cursor:pointer}
-  .names99{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .names99{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
   .name99{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 8px;
     display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
   .n99num{font-size:10.5px;color:var(--muted);font-weight:700}
@@ -805,7 +805,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v3.2</p>
+  <p class="version">Salat v3.3</p>
 </aside>
 
 <div class="install" id="installBanner">
@@ -1628,12 +1628,30 @@ function urlBase64ToUint8Array(base64){
   const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
 }
-function pushStatus(){
+async function pushStatus(){
   const el = $('#pushStatus');
   if(!el) return;
-  el.textContent = PUSH_API_URL
-    ? 'Serveur push configuré : activez pour recevoir les alertes même app fermée.'
-    : 'Serveur push pas encore déployé : l’export calendrier ci-dessus donne déjà des alertes en arrière-plan.';
+  if(!PUSH_API_URL){
+    el.textContent = 'Serveur push pas encore déployé : l’export calendrier ci-dessus donne déjà des alertes en arrière-plan.';
+    return;
+  }
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){
+    el.textContent = '⚠️ Notifications push indisponibles ici : ouvre Salat depuis son icône sur l’écran d’accueil.';
+    return;
+  }
+  if(Notification.permission === 'denied'){
+    el.textContent = '⚠️ Notifications bloquées pour Salat : autorise-les dans Réglages iPhone → Notifications → Salat.';
+    return;
+  }
+  try{
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    el.textContent = (Notification.permission === 'granted' && sub)
+      ? '✅ Notifications push actives sur cet iPhone : tu recevras une alerte à chaque prière, même app fermée (son court, adhan complet en touchant la notification).'
+      : 'Notifications push pas encore activées sur cet iPhone : appuie sur le bouton ci-dessus pour les recevoir même app fermée.';
+  }catch(e){
+    el.textContent = 'Serveur push configuré : activez pour recevoir les alertes même app fermée.';
+  }
 }
 async function enablePush(){
   if(!PUSH_API_URL || !PUSH_VAPID_PUBLIC_KEY){
@@ -1665,6 +1683,7 @@ async function enablePush(){
     if(!r.ok) throw new Error('HTTP ' + r.status);
     state.notifOn = true; saveSettings();
     toast('Notifications push activées ✓');
+    pushStatus();
   }catch(e){
     console.error(e);
     toast('Activation push impossible pour le moment');

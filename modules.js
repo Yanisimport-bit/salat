@@ -1,4 +1,4 @@
-/* Salat PWA v3.2 — Coran / Hadiths / Invocations / Plus (web, iPhone) */
+/* Salat PWA v3.3 — Coran / Hadiths / Invocations / Plus (web, iPhone) */
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
