@@ -643,11 +643,13 @@
       <label>Argent liquide (€)<input id="zCash" type="number" inputmode="decimal" value="0"></label>
       <label>Marchandises (€)<input id="zStock" type="number" inputmode="decimal" value="0"></label>
       <label>Or (grammes)<input id="zGold" type="number" inputmode="decimal" value="0"></label>
-      <label>Prix de l’or (€/g)<input id="zGoldPrice" type="number" inputmode="decimal" value="75"></label>
+      <label>Prix de l’or (€/g)<input id="zGoldPrice" type="number" inputmode="decimal" step="0.01" value="109"></label>
       <label>Argent métal (grammes)<input id="zSilver" type="number" inputmode="decimal" value="0"></label>
-      <label>Prix de l’argent (€/g)<input id="zSilverPrice" type="number" inputmode="decimal" value="1"></label>
+      <label>Prix de l’argent (€/g)<input id="zSilverPrice" type="number" inputmode="decimal" step="0.001" value="1.28"></label>
       <label>Dettes (€)<input id="zDebt" type="number" inputmode="decimal" value="0"></label>
     </div>
+    <p class="hint" id="zPriceStatus">Cours de l’or et de l’argent : récupération automatique…</p>
+    <button class="btn sec block small" id="zPriceRefresh" style="margin-top:8px">↻ Mettre à jour les cours</button>
     <p class="zresult" id="zResult"></p>
   </section>
   <section class="card">
@@ -805,7 +807,7 @@
     Les horaires sont pré-téléchargés par mois pour fonctionner hors ligne.
     En cas de doute, référez-vous à la mosquée la plus proche.
   </p>
-  <p class="version">Salat v3.3</p>
+  <p class="version">Salat v3.4</p>
 </aside>
 
 <div class="install" id="installBanner">

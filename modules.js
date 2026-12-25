@@ -1,4 +1,4 @@
-/* Salat PWA v3.3 — Coran / Hadiths / Invocations / Plus (web, iPhone) */
+/* Salat PWA v3.4 — Coran / Hadiths / Invocations / Plus (web, iPhone) */
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -20,7 +20,7 @@ function showView(v){
     if(v==='coran') initQuran();
     if(v==='hadiths') initHadiths();
     if(v==='invocations') initHisn();
-    if(v==='plus') initPlus();
+    if(v==='plus'){ initPlus(); if(window.__zakatRefresh) window.__zakatRefresh(false); }
   }catch(e){ console.warn(e); }
 }
 $$('.tabbar button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
@@ -326,6 +326,53 @@ function initPlus(){
       (due>0?`Zakat à verser (2,5 %) : <b class="zgold">${due.toLocaleString('fr-FR',{maximumFractionDigits:2})} €</b>`:'En dessous du nisab : pas de zakat due sur ce patrimoine.');
   };
   zIds.forEach(id=>$('#'+id).oninput=calcZ); calcZ();
+  // Cours automatique or/argent (spot USD/once troy -> €/g), modifiable à la main
+  let zManual=false, zLastFetch=0;
+  ['zGoldPrice','zSilverPrice'].forEach(id=>$('#'+id).addEventListener('input',()=>{
+    zManual=true;
+    $('#zPriceStatus').textContent='Prix modifiés à la main. Appuie sur « Mettre à jour les cours » pour revenir au cours automatique.';
+  }));
+  const zFmt=(n,d)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const zApply=(gold,silver,when,cached)=>{
+    $('#zGoldPrice').value=gold.toFixed(2);
+    $('#zSilverPrice').value=silver.toFixed(3);
+    calcZ();
+    const d=new Date(when);
+    $('#zPriceStatus').textContent=(cached?'Dernier cours connu du ':'✅ Cours automatique du ')
+      +d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+      +' — or '+zFmt(gold,2)+' €/g, argent '+zFmt(silver,3)+' €/g (cours spot, hors prime). Tu peux corriger les prix à la main si tu veux.';
+  };
+  const zCached=store.get('metalPrices',null);
+  if(zCached && zCached.gold>0 && zCached.silver>0) zApply(zCached.gold,zCached.silver,zCached.when,true);
+  const zFetch=async url=>{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),8000);
+    try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
+    finally{ clearTimeout(t); }
+  };
+  const refreshMetalPrices=async force=>{
+    if(zManual && !force) return;
+    if(!force && Date.now()-zLastFetch<15*60*1000) return;
+    zLastFetch=Date.now();
+    if(force) zManual=false;
+    try{
+      const [au,ag,fx]=await Promise.all([
+        zFetch('https://api.gold-api.com/price/XAU'),
+        zFetch('https://api.gold-api.com/price/XAG'),
+        zFetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR'),
+      ]);
+      const eur=fx && fx.rates && fx.rates.EUR;
+      const gold=au.price*eur/31.1034768, silver=ag.price*eur/31.1034768;
+      if(!(gold>20 && gold<500 && silver>0.1 && silver<10)) throw new Error('cours aberrant');
+      const when=au.updatedAt||new Date().toISOString();
+      store.set('metalPrices',{gold,silver,when});
+      zApply(gold,silver,when,false);
+    }catch(e){
+      if(!zCached) $('#zPriceStatus').textContent='⚠️ Cours automatique indisponible pour le moment : vérifie les prix de l’or et de l’argent à la main.';
+    }
+  };
+  window.__zakatRefresh=refreshMetalPrices;
+  $('#zPriceRefresh').onclick=()=>refreshMetalPrices(true);
+  refreshMetalPrices(false);
   // Tasbih
   let tCount=0,tGoal=33;
   const DHIKR=['سُبْحَانَ ٱللَّهِ','ٱلْحَمْدُ لِلَّهِ','ٱللَّهُ أَكْبَرُ','لَا إِلَٰهَ إِلَّا ٱللَّهُ','أَسْتَغْفِرُ ٱللَّهَ','ٱللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ'];
